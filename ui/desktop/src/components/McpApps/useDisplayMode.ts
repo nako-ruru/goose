@@ -19,6 +19,19 @@ interface UseDisplayModeOptions {
   displayMode: GooseDisplayMode;
   onDisplayModeChange?: OnDisplayModeChange;
   containerRef: React.RefObject<HTMLDivElement | null>;
+  /**
+   * Whether the app's `ui/request-display-mode` may change the mode.
+   * Replay mounts pass false: the app re-requests fullscreen on every load,
+   * which is right for a fresh open but would fullscreen every historical
+   * panel when switching back to a session. Fresh mounts latch true.
+   */
+  allowAppRequests?: boolean;
+  /**
+   * Fired only for USER-initiated host-side changes (chrome buttons, Esc,
+   * PiP return) — the persistence hook. App-driven changes never reach it,
+   * so the app's on-load fullscreen preference is not recorded as a choice.
+   */
+  onUserDisplayModeChange?: (mode: GooseDisplayMode) => void;
 }
 
 export interface DisplayModeState {
@@ -48,6 +61,8 @@ export function useDisplayMode({
   displayMode,
   onDisplayModeChange,
   containerRef,
+  allowAppRequests = true,
+  onUserDisplayModeChange,
 }: UseDisplayModeOptions): DisplayModeState {
   const [activeDisplayMode, setActiveDisplayMode] = useState<GooseDisplayMode>(displayMode);
 
@@ -84,7 +99,7 @@ export function useDisplayMode({
   // ── Mode transitions ──────────────────────────────────────────────────
 
   const changeDisplayMode = useCallback(
-    (mode: GooseDisplayMode) => {
+    (mode: GooseDisplayMode, source: 'host' | 'app' = 'host') => {
       const el = containerRef.current;
       const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -99,6 +114,9 @@ export function useDisplayMode({
 
       setActiveDisplayMode(mode);
       onDisplayModeChange?.(mode);
+      if (source === 'host') {
+        onUserDisplayModeChange?.(mode);
+      }
 
       if (el && !prefersReducedMotion && mode !== activeDisplayMode) {
         const animClass =
@@ -125,7 +143,7 @@ export function useDisplayMode({
         });
       }
     },
-    [onDisplayModeChange, activeDisplayMode, containerRef]
+    [onDisplayModeChange, onUserDisplayModeChange, activeDisplayMode, containerRef]
   );
 
   // ── Effects ───────────────────────────────────────────────────────────
@@ -174,19 +192,21 @@ export function useDisplayMode({
 
       // After initialize, only allow modes both host and app agree on.
       // Before initialize (effectiveDisplayModes empty), fall back to the full host list.
-      if (data.method === 'ui/request-display-mode' && data.params?.mode) {
+      // Replay mounts (allowAppRequests=false) never honor app requests: the app's
+      // on-load fullscreen preference must not re-maximize historical panels.
+      if (data.method === 'ui/request-display-mode' && data.params?.mode && allowAppRequests) {
         const requested = data.params.mode as McpUiDisplayMode;
         const allowed =
           effectiveDisplayModes.length > 0 ? effectiveDisplayModes : AVAILABLE_DISPLAY_MODES;
         if (allowed.includes(requested)) {
-          changeDisplayMode(requested);
+          changeDisplayMode(requested, 'app');
         }
       }
     };
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [isStandalone, changeDisplayMode, effectiveDisplayModes]);
+  }, [isStandalone, changeDisplayMode, effectiveDisplayModes, allowAppRequests]);
 
   // Escape key exits fullscreen.
   useEffect(() => {

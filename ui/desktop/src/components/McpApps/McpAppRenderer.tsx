@@ -52,6 +52,7 @@ import {
   OnDisplayModeChange,
 } from './types';
 import { useDisplayMode, AVAILABLE_DISPLAY_MODES } from './useDisplayMode';
+import { loadPanelMode, savePanelMode } from './panelStateMemory';
 import {
   PIP_SHELL_CLASSES,
   PipPlaceholder,
@@ -152,6 +153,14 @@ interface McpAppRendererProps {
   displayMode?: GooseDisplayMode;
   cachedHtml?: string;
   onDisplayModeChange?: OnDisplayModeChange;
+  /**
+   * True when this panel is being re-rendered from conversation history
+   * (as opposed to a tool call that is happening right now). Replay mounts
+   * restore the user's remembered display mode and ignore the app's on-load
+   * `ui/request-display-mode`, so switching back to a session never
+   * re-maximizes a pile of historical panels.
+   */
+  replay?: boolean;
 }
 
 interface ResourceMeta {
@@ -512,12 +521,25 @@ export default function McpAppRenderer({
   displayMode = 'inline',
   cachedHtml,
   onDisplayModeChange,
+  replay = false,
 }: McpAppRendererProps) {
   const intl = useIntl();
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
-  const dm = useDisplayMode({ displayMode, onDisplayModeChange, containerRef });
+  // Session display-mode memory: restore the user's last choice on replay;
+  // fresh mounts fall back to the passed displayMode and honor the app's
+  // on-load fullscreen request (latched — stays fresh for this mount even
+  // after streaming ends). Only user-initiated changes are persisted.
+  const storedMode = loadPanelMode(sessionId, resourceUri);
+  const allowAppRequests = useRef(!replay).current;
+  const dm = useDisplayMode({
+    displayMode: storedMode ?? displayMode,
+    onDisplayModeChange,
+    containerRef,
+    allowAppRequests,
+    onUserDisplayModeChange: (mode) => savePanelMode(sessionId, resourceUri, mode),
+  });
   const {
     activeDisplayMode,
     effectiveDisplayModes,
