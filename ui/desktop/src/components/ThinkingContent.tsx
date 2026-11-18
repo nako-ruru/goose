@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import MarkdownContent from './MarkdownContent';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
+import { Button } from './ui/button';
 import Expand from './ui/Expand';
 import { AppEvents } from '../constants/events';
 import type { ShowThinking } from '../utils/settings';
@@ -42,6 +43,11 @@ export default function ThinkingContent({ content }: ThinkingContentProps) {
       <CollapsibleContent>
         <div className="mt-1 ml-[18px] text-xs text-text-secondary italic">
           <MarkdownContent content={content} />
+        </div>
+        <div className="sticky bottom-2 z-20 mt-1 flex justify-end">
+          <Button variant="secondary" size="sm" onClick={() => setManualToggle(false)}>
+            Collapse
+          </Button>
         </div>
       </CollapsibleContent>
     </Collapsible>

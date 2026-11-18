@@ -13,7 +13,7 @@ import {
   ToolConfirmationData,
 } from '../types/message';
 import { cn, snakeToTitleCase } from '../utils';
-import { ChevronRight, ExternalLink } from 'lucide-react';
+import { ChevronRight, ChevronUp, ExternalLink } from 'lucide-react';
 import { TooltipWrapper } from './settings/providers/subcomponents/buttons/TooltipWrapper';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import type { ContentBlock } from '../types/message';
@@ -56,6 +56,10 @@ const i18n = defineMessages({
   loadingSpinner: {
     id: 'toolCallWithResponse.loadingSpinner',
     defaultMessage: 'Loading spinner',
+  },
+  collapse: {
+    id: 'toolCallWithResponse.collapse',
+    defaultMessage: 'Collapse',
   },
 });
 
@@ -266,7 +270,7 @@ export default function ToolCallWithResponse({
     <>
       <div
         className={cn(
-          'w-full text-sm font-sans rounded-lg overflow-hidden border',
+          'w-full text-sm font-sans rounded-lg overflow-clip border',
           showInlineApproval ? 'border-amber-500/50 bg-amber-50/5' : 'border-border-primary'
         )}
       >
@@ -322,6 +326,9 @@ interface ToolCallExpandableProps {
   isStartExpanded: boolean;
   isForceExpand?: boolean;
   children: React.ReactNode;
+  // Only the outermost expandable should pin a floating collapse bar; nested
+  // sections (details / output / logs) would otherwise stack several bars.
+  floatingCollapse?: boolean;
 }
 
 function ToolCallExpandable({
@@ -329,7 +336,9 @@ function ToolCallExpandable({
   isStartExpanded,
   isForceExpand,
   children,
+  floatingCollapse = false,
 }: ToolCallExpandableProps) {
+  const intl = useIntl();
   const [isExpandedState, setIsExpanded] = React.useState<boolean | null>(null);
   const isExpanded = isExpandedState === null ? isStartExpanded : isExpandedState;
   const toggleExpand = () => setIsExpanded(!isExpanded);
@@ -352,7 +361,21 @@ function ToolCallExpandable({
           )}
         />
       </Button>
-      {isExpanded && <div>{children}</div>}
+      {isExpanded && (
+        <div>
+          {children}
+          {floatingCollapse && (
+            // Floating collapse bar: stays pinned to the bottom of the scroll
+            // viewport while the expanded content is taller than the screen.
+            <div className="sticky bottom-2 z-20 flex justify-end">
+              <Button variant="secondary" size="sm" onClick={toggleExpand}>
+                <ChevronUp className="size-3.5" />
+                {intl.formatMessage(i18n.collapse)}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -650,6 +673,7 @@ function ToolCallView({
     <ToolCallExpandable
       isStartExpanded={isRenderingActivity || isExpandToolDetails}
       isForceExpand={false}
+      floatingCollapse
       label={
         extensionTooltip ? (
           <TooltipWrapper tooltipContent={extensionTooltip} side="top" align="start">
