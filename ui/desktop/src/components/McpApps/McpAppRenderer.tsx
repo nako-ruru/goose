@@ -103,6 +103,16 @@ const DEFAULT_SANDBOX_PERMISSIONS = 'allow-scripts allow-same-origin allow-forms
 
 async function fetchMcpAppProxyUrl(csp: McpUiResourceCsp | null): Promise<string | null> {
   try {
+    // rimuse web: host 注入的 proxy URL provider（云端 proxy 由 gateway 提供）。
+    // 桌面版没有这个 hook，走下面的 loopback 逻辑，行为完全不变。
+    const hook = (window as any).__mcpAppProxyUrlProvider as
+      | ((csp: McpUiResourceCsp | null) => Promise<string | null> | string | null)
+      | undefined;
+    if (typeof hook === 'function') {
+      const url = await hook(csp);
+      return url || null;
+    }
+
     const acpUrl = await window.electron.getAcpUrl();
     const secretKey = await window.electron.getSecretKey();
 
