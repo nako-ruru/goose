@@ -542,7 +542,10 @@ export default function McpAppRenderer({
   // on-load fullscreen request (latched — stays fresh for this mount even
   // after streaming ends). Only user-initiated changes are persisted.
   const storedMode = loadPanelMode(sessionId, resourceUri);
-  const allowAppRequests = useRef(!replay).current;
+  // 用户已为这个面板做过 display-mode 选择（storedMode 非空）时，不能再让 app
+  // 的 on-load fullscreen 请求覆盖它——web 刷新恢复会话时 replay 判定可能为 false，
+  // 导致历史面板被重新最大化。fresh open（storedMode 为空）仍照常 honor app 请求。
+  const allowAppRequests = useRef(!replay && !storedMode).current;
   const dm = useDisplayMode({
     displayMode: storedMode ?? displayMode,
     onDisplayModeChange,
