@@ -1,29 +1,37 @@
-import { useState, useEffect } from 'react';
 import { Bird1, Bird2, Bird3, Bird4, Bird5, Bird6 } from './icons';
 
 interface FlyingBirdProps {
   className?: string;
-  cycleInterval?: number; // milliseconds between bird frame changes
+  cycleInterval?: number; // milliseconds per frame
 }
 
 const birdFrames = [Bird1, Bird2, Bird3, Bird4, Bird5, Bird6];
 
 export default function FlyingBird({ className = '', cycleInterval = 150 }: FlyingBirdProps) {
-  const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
+  const frameSec = cycleInterval / 1000;
+  const totalSec = frameSec * birdFrames.length;
+  const SpacerFrame = birdFrames[0];
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentFrameIndex((prevIndex) => (prevIndex + 1) % birdFrames.length);
-    }, cycleInterval);
-
-    return () => clearInterval(interval);
-  }, [cycleInterval]);
-
-  const CurrentFrame = birdFrames[currentFrameIndex];
-
+  // Six frames stay mounted; CSS opacity + steps() cycles them via
+  // animation-delay. No setInterval, no React state updates, no DOM rebuilds.
+  // The first frame is static (invisible) to size the container from the SVG's
+  // own intrinsic dimensions; the rest are stacked on top with absolute.
+  // --bird-total carries the cycle length so duration lives in CSS.
   return (
-    <div className={`transition-opacity duration-75 ${className}`}>
-      <CurrentFrame className="w-4 h-4" />
+    <div
+      className={`relative inline-block ${className}`}
+      style={{ ['--bird-total' as any]: `${totalSec}s` }}
+    >
+      <SpacerFrame className="invisible" />
+      {birdFrames.map((Frame, index) => (
+        <span
+          key={index}
+          className="bird-frame absolute inset-0"
+          style={{ animationDelay: `${(index * frameSec).toFixed(3)}s` }}
+        >
+          <Frame className="w-full h-full" />
+        </span>
+      ))}
     </div>
   );
 }
