@@ -18,6 +18,35 @@ import { ChatType } from '../types/chat';
 import { useIsMobile } from '../hooks/use-mobile';
 import { useNavigationContextSafe } from './Layout/NavigationContext';
 import { cn } from '../utils';
+
+/**
+ * 把用户选区转成可引用的纯文本。
+ *
+ * KaTeX 渲染后的公式由几十个 <span> 拼成，Selection.toString() 会在每个 span
+ * 边界插入换行，导致 "Add to message" 把公式拆成一堆零散的 `>` 引用行。
+ * 这里克隆选区 DOM，把每个 .katex 元素替换成它的原始 LaTeX（annotation 节点），
+ * 再取文本——这样公式以 `$...$` 形式进入输入框，配合 singleDollarTextMath 可正确回渲。
+ */
+function selectionToQuoteText(sel: Selection): string {
+  const raw = sel.toString();
+  if (!raw.trim()) return '';
+  try {
+    const range = sel.getRangeAt(0);
+    const frag = range.cloneContents();
+    let hasKatex = false;
+    frag.querySelectorAll?.('.katex').forEach((el) => {
+      hasKatex = true;
+      const tex = el.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
+      el.textContent = tex ? `$${tex}$` : '';
+    });
+    if (!hasKatex) return raw.trim();
+    const holder = document.createElement('div');
+    holder.appendChild(frag);
+    return (holder.textContent ?? '').trim();
+  } catch {
+    return raw.trim();
+  }
+}
 import { useChatSession } from '../hooks/useChatSession';
 import { acpUpdateWorkingDir } from '../acp/sessions';
 import { useNavigation } from '../hooks/useNavigation';
@@ -561,7 +590,7 @@ export default function BaseChat({
             onMouseDown={(e) => {
               e.preventDefault();
               const sel = window.getSelection();
-              const text = sel?.toString().trim() ?? '';
+              const text = sel ? selectionToQuoteText(sel) : '';
               if (text) {
                 setPendingQuote(text);
                 sel?.removeAllRanges();
