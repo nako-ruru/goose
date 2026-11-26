@@ -989,20 +989,3 @@ pre:has(> code.bg-inline-code) {
   background-color: #393647;
   color: #edecee;
 }
-
-
-/* FlyingBird: all six frames stay mounted and CSS opacity cycles them with
-   staggered animation-delay. --bird-total is the full cycle length (set from
-   JS as frame count * cycleInterval); no setInterval, no React state updates,
-   no DOM rebuilds.
-   The 1/6 duty cycle below is the one thing CSS cannot express via a variable
-   here (var()/calc() are rejected in keyframe selectors), so the fraction of
-   one frame is written literally. */
-.bird-frame {
-  opacity: 0;
-  animation: bird-frame-cycle var(--bird-total) steps(1, end) infinite;
-}
-@keyframes bird-frame-cycle {
-  0%, 16.666% { opacity: 1; }
-  16.667%, 100% { opacity: 0; }
-}
