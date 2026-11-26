@@ -30,13 +30,6 @@ export interface AcpChatSessionSnapshot {
 
 type SnapshotListener = (snapshot: AcpChatSessionSnapshot) => void;
 
-// Streamed token chunks can arrive dozens of times per second. The adapter
-// still writes every chunk into the store immediately; only the React-facing
-// notification is throttled, to the same cadence GooseMessage already uses to
-// throttle markdown parsing. Without this, each token re-renders the entire
-// message list and deep-compares every MessageRow.
-const STREAMING_RENDER_COOLDOWN_MS = 50;
-
 interface StoreEntry extends AcpChatSessionSnapshot {
   adapter: AcpSessionNotificationAdapter;
   promptCancellationRestoreState: {
@@ -55,8 +48,6 @@ interface StoreEntry extends AcpChatSessionSnapshot {
   // `messages` while a session-load replay streams in (see
   // scheduleLoadingMessagesFlush).
   loadingFlushTimer?: ReturnType<typeof setTimeout>;
-  // Pending throttled notify timer for live streaming text/thought chunks.
-  streamingNotifyTimer?: ReturnType<typeof setTimeout>;
   // A3: history backfill (scroll-to-load-earlier). While 'accumulate',
   // replay frames from the backfill session/load go to `backfillAdapter`
   // instead of the live adapter; 'discard' swallows them (a prompt started
@@ -191,7 +182,6 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
     const entry = sessionsById.get(sessionId);
     if (entry) {
       clearLoadingFlush(entry);
-      clearStreamingNotify(entry);
       entry.backfillState = undefined;
       entry.backfillAdapter = undefined;
     }
@@ -226,21 +216,6 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
   };
 
   const notify = (sessionId: string, entry: StoreEntry): AcpChatSessionSnapshot => {
-    // An immediate notify supersedes any pending trailing streaming notify.
-    // Cancel it so React does not get a stale snapshot a few ms later, and so
-    // the trailing callback cannot fire a second, redundant render.
-    if (entry.streamingNotifyTimer !== undefined) {
-      clearTimeout(entry.streamingNotifyTimer);
-      entry.streamingNotifyTimer = undefined;
-    }
-    const snapshot = notifyNow(sessionId, entry);
-    return snapshot;
-  };
-
-  // Publish the current entry to React listeners synchronously. Every code
-  // path that needs an immediate update goes through notify() above; this is
-  // the shared primitive that performs the snapshot + listener dispatch.
-  const notifyNow = (sessionId: string, entry: StoreEntry): AcpChatSessionSnapshot => {
     const snapshot = snapshotFromEntry(entry);
     entry.lastSnapshot = snapshot;
     const listeners = listenersBySessionId.get(sessionId);
@@ -250,29 +225,6 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
       }
     }
     return snapshot;
-  };
-
-  // Throttled notify for live streaming text/thought chunks: data is written
-  // to the entry on every token (see applyChatStateChanges), but React is
-  // notified at most once per STREAMING_RENDER_COOLDOWN_MS. A single trailing
-  // timer is used (NOT leading+trailing, which would render twice per window).
-  // When it fires, notifyNow snapshots the *latest* entry, so no token content
-  // is lost. A non-streaming notify cancels the timer and publishes immedi-
-  // ately, which also flushes the final chunk when the turn completes.
-  const notifyStreaming = (sessionId: string, entry: StoreEntry): AcpChatSessionSnapshot => {
-    if (entry.streamingNotifyTimer === undefined) {
-      entry.streamingNotifyTimer = setTimeout(() => {
-        entry.streamingNotifyTimer = undefined;
-        notifyNow(sessionId, entry);
-      }, STREAMING_RENDER_COOLDOWN_MS);
-    }
-    // Within the window the data is already written into `entry` on every
-    // token; only the React-facing publish is deferred to the trailing timer.
-    // Return the cached snapshot rather than cloning all messages again — the
-    // production caller ignores this return value, and the trailing notifyNow
-    // snapshots fresh data. (Non-streaming paths and all tests use the
-    // immediate notify() above and are unaffected.)
-    return entry.lastSnapshot ?? snapshotFromEntry(entry);
   };
 
   // A1: while the replay fast path below holds messages inside the adapter,
@@ -611,19 +563,6 @@ function createAcpChatSessionStoreInternal(): AcpChatSessionStoreInternal {
       return entry.lastSnapshot;
     }
     applyChatStateChanges(entry, changes);
-
-    // Live text/thought chunks are throttled at the React boundary. Everything
-    // else (tool calls, state changes, permission requests, turn completion)
-    // must notify immediately so the UI is never left stale.
-    const update = notification.update;
-    if (
-      entry.chatState === ChatState.Streaming &&
-      (update.sessionUpdate === 'agent_message_chunk' ||
-        update.sessionUpdate === 'agent_thought_chunk')
-    ) {
-      return notifyStreaming(notification.sessionId, entry);
-    }
-
     return notify(notification.sessionId, entry);
   };
 
@@ -862,16 +801,8 @@ function clearLoadingFlush(entry: StoreEntry): void {
   }
 }
 
-function clearStreamingNotify(entry: StoreEntry): void {
-  if (entry.streamingNotifyTimer !== undefined) {
-    clearTimeout(entry.streamingNotifyTimer);
-    entry.streamingNotifyTimer = undefined;
-  }
-}
-
 function resetReplayState(entry: StoreEntry): void {
   clearLoadingFlush(entry);
-  clearStreamingNotify(entry);
   entry.backfillState = undefined;
   entry.backfillAdapter = undefined;
   entry.messages = [];
