@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "Resim yüklenemiyor"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "Orijinal boyutta görüntüle"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "Görüntüleyici"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "İptal"
   },

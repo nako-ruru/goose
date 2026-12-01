@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "画像を読み込めません"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "フルサイズで表示"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "画像ビューア"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "キャンセル"
   },

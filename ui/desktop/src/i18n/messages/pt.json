@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "Não foi possível carregar a imagem"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "Ver em tamanho original"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "Visualizador de imagens"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "Cancelar"
   },

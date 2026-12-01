@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "Tidak dapat memuatkan imej"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "Lihat saiz asal"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "Pelihat gambar"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "Batal"
   },

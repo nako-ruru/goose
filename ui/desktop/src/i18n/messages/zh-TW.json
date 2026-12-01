@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "無法載入圖片"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "檢視原始大小"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "圖片檢視器"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "取消"
   },

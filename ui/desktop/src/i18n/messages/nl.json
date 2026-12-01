@@ -1544,6 +1544,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "Afbeelding kan niet worden geladen"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "Weergave op oorspronkelijke grootte"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "Afbeeldingsviewer"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "Annuleren"
   },

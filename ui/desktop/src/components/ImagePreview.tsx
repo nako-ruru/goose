@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { defineMessages, useIntl } from '../i18n';
+import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 
 const i18n = defineMessages({
   unableToLoad: {
@@ -18,6 +19,14 @@ const i18n = defineMessages({
     id: 'imagePreview.clickToExpand',
     defaultMessage: 'Click to expand',
   },
+  viewFullSize: {
+    id: 'imagePreview.viewFullSize',
+    defaultMessage: 'View full size',
+  },
+  viewerTitle: {
+    id: 'imagePreview.viewerTitle',
+    defaultMessage: 'Image viewer',
+  },
 });
 
 interface ImagePreviewProps {
@@ -27,6 +36,7 @@ interface ImagePreviewProps {
 export default function ImagePreview({ src }: ImagePreviewProps) {
   const intl = useIntl();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isViewerOpen, setIsViewerOpen] = useState(false);
   const [error, setError] = useState(false);
 
   if (error) {
@@ -37,11 +47,13 @@ export default function ImagePreview({ src }: ImagePreviewProps) {
     );
   }
 
+  const altText = intl.formatMessage(i18n.altText);
+
   return (
     <div className={`image-preview mt-2 mb-2`}>
       <img
         src={src}
-        alt={intl.formatMessage(i18n.altText)}
+        alt={altText}
         onError={() => setError(true)}
         onClick={() => setIsExpanded(!isExpanded)}
         className={`rounded border border-border-primary cursor-pointer hover:border-border-primary transition-all ${
@@ -49,11 +61,31 @@ export default function ImagePreview({ src }: ImagePreviewProps) {
         }`}
         style={{ objectFit: 'contain' }}
       />
-      <div className="text-xs text-text-secondary mt-1">
-        {isExpanded
-          ? intl.formatMessage(i18n.clickToCollapse)
-          : intl.formatMessage(i18n.clickToExpand)}
+      <div className="text-xs text-text-secondary mt-1 flex items-center gap-2">
+        <span>
+          {isExpanded
+            ? intl.formatMessage(i18n.clickToCollapse)
+            : intl.formatMessage(i18n.clickToExpand)}
+        </span>
+        <button
+          type="button"
+          onClick={() => setIsViewerOpen(true)}
+          className="underline underline-offset-2 cursor-pointer hover:text-text-primary"
+        >
+          {intl.formatMessage(i18n.viewFullSize)}
+        </button>
       </div>
+      <Dialog open={isViewerOpen} onOpenChange={setIsViewerOpen}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-h-[calc(100vh-2rem)] max-w-[calc(100vw-2rem)] overflow-hidden border-none bg-black/90 p-3 sm:max-w-[calc(100vw-2rem)]"
+        >
+          <DialogTitle className="sr-only">{intl.formatMessage(i18n.viewerTitle)}</DialogTitle>
+          <div className="max-h-[calc(100vh-5rem)] overflow-auto">
+            <img src={src} alt={altText} className="mx-auto block max-h-none max-w-none" />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

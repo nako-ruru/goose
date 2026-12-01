@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "छवि लोड करने में असमर्थ"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "पूर्ण आकार में देखें"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "छवि व्यूअर"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "रद्द करें"
   },

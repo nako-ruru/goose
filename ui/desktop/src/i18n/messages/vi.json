@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "Không thể tải hình ảnh"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "Xem kích thước gốc"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "Trình xem ảnh"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "Hủy"
   },

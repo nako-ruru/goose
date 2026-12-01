@@ -1466,6 +1466,12 @@
   "imagePreview.unableToLoad": {
     "defaultMessage": "Не удалось загрузить изображение"
   },
+  "imagePreview.viewFullSize": {
+    "defaultMessage": "Показать в исходном размере"
+  },
+  "imagePreview.viewerTitle": {
+    "defaultMessage": "Просмотр изображений"
+  },
   "importRecipeForm.cancel": {
     "defaultMessage": "Отмена"
   },
