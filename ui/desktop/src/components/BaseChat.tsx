@@ -1,5 +1,5 @@
 import { AppEvents } from '../constants/events';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { defineMessages, useIntl } from '../i18n';
 import { useLocation, useNavigate } from 'react-router';
 import { SearchView } from './conversation/SearchView';
@@ -215,6 +215,36 @@ export default function BaseChat({
     },
     [chatState, sessionId]
   );
+
+  // M2: a committed backfill (A3) prepends older messages above everything
+  // already on screen. Content growth at the top otherwise slides the reader's
+  // viewport down by the inserted height, so shift scrollTop by exactly that
+  // height before paint. Appends never change the first message; switching
+  // sessions resets the baseline without compensating.
+  const anchorBaselineRef = useRef<{
+    sessionId: string;
+    firstKey: string;
+    scrollHeight: number;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const viewport = scrollRef.current?.viewportRef.current;
+    if (!viewport) return;
+
+    const first = messages[0];
+    const firstKey = first ? `${first.id ?? 'no-id'}:${String(first.created)}` : '';
+    const baseline = anchorBaselineRef.current;
+    if (baseline && baseline.sessionId === sessionId && baseline.firstKey !== firstKey) {
+      const insertedHeight = viewport.scrollHeight - baseline.scrollHeight;
+      if (insertedHeight > 0) {
+        viewport.scrollTop += insertedHeight;
+      }
+    }
+    anchorBaselineRef.current = {
+      sessionId,
+      firstKey,
+      scrollHeight: viewport.scrollHeight,
+    };
+  });
 
   useEffect(() => {
     if (!isActiveSession || !shouldStartLiveVoice || liveVoiceAvailability === null) {

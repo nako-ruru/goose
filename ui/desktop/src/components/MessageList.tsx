@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect, useMemo, useState } from 'react';
+import { Fragment, memo, useEffect, useMemo } from 'react';
 import { isEqual } from 'lodash';
 import { defineMessages, useIntl } from '../i18n';
 import GooseMessage from './GooseMessage';
@@ -35,6 +35,9 @@ const i18n = defineMessages({
     id: 'messageList.requestedModel',
     defaultMessage: '{model} (requested)',
   },
+  // hiddenMessages / showAllMessages belong to the transcript window that was
+  // removed from this component. They stay defined so formatjs keeps emitting
+  // them and the 17 locale catalogs don't churn; nothing renders them anymore.
   hiddenMessages: {
     id: 'messageList.hiddenMessages',
     defaultMessage: '{count, plural, one {# message hidden} other {# messages hidden}}',
@@ -47,9 +50,6 @@ const i18n = defineMessages({
 
 const emptyToolCallNotifications = new Map<string, NotificationEvent[]>();
 const emptyAppend = () => {};
-const HEAD_MESSAGE_COUNT = 20;
-const TAIL_MESSAGE_COUNT = 200;
-const MESSAGE_DISPLAY_LIMIT = HEAD_MESSAGE_COUNT + TAIL_MESSAGE_COUNT;
 
 function getSystemNotification(message: Message): SystemNotificationContent | undefined {
   return getCreditsExhaustedNotification(message) ?? getInlineSystemNotification(message);
@@ -68,7 +68,7 @@ function renderSystemNotification(notification: SystemNotificationContent) {
 
 interface MessageRowProps {
   append: (value: string) => void;
-  index: number;
+  isFirst: boolean;
   isStreaming: boolean;
   isUser: boolean;
   message: Message;
@@ -90,7 +90,7 @@ interface MessageRowProps {
 
 function MessageRowComponent({
   append,
-  index,
+  isFirst,
   isStreaming,
   isUser,
   message,
@@ -106,7 +106,7 @@ function MessageRowComponent({
   if (notification) {
     return (
       <div
-        className={`relative ${index === 0 ? 'mt-0' : 'mt-4'} assistant`}
+        className={`relative ${isFirst ? 'mt-0' : 'mt-4'} assistant`}
         data-testid="message-container"
       >
         {renderSystemNotification(notification)}
@@ -127,7 +127,7 @@ function MessageRowComponent({
         />
       )}
       <div
-        className={`relative ${index === 0 ? 'mt-0' : 'mt-4'} ${isUser ? 'user' : 'assistant'} ${rowContext.isInToolCallChain ? 'in-chain' : ''}`}
+        className={`relative ${isFirst ? 'mt-0' : 'mt-4'} ${isUser ? 'user' : 'assistant'} ${rowContext.isInToolCallChain ? 'in-chain' : ''}`}
         data-testid="message-container"
       >
         {isUser ? (
@@ -186,7 +186,6 @@ export default function MessageList({
   submitElicitationResponse,
 }: MessageListProps) {
   const intl = useIntl();
-  const [showAllMessages, setShowAllMessages] = useState(false);
   const visibleMessages = useMemo(
     () =>
       messages.flatMap((message, index) =>
@@ -194,44 +193,10 @@ export default function MessageList({
       ),
     [messages]
   );
-  const hiddenMessageCount = showAllMessages
-    ? 0
-    : Math.max(0, visibleMessages.length - MESSAGE_DISPLAY_LIMIT);
-  const hasHiddenMessages = hiddenMessageCount > 0;
-  const displayedMessages = useMemo(() => {
-    if (!hasHiddenMessages) {
-      return visibleMessages;
-    }
-
-    const tailStart = visibleMessages.length - TAIL_MESSAGE_COUNT;
-    return [...visibleMessages.slice(0, HEAD_MESSAGE_COUNT), ...visibleMessages.slice(tailStart)];
-  }, [hasHiddenMessages, visibleMessages]);
 
   useEffect(() => {
     onRenderingComplete?.();
   }, [messages.length, onRenderingComplete, sessionId]);
-
-  useEffect(() => {
-    if (!hasHiddenMessages) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const isMac = window.electron.platform === 'darwin';
-      const isSearchShortcut =
-        (isMac ? event.metaKey : event.ctrlKey) && !event.shiftKey && event.key === 'f';
-
-      if (isSearchShortcut) {
-        setShowAllMessages(true);
-      }
-    };
-    const handleFindCommand = () => setShowAllMessages(true);
-
-    window.addEventListener('keydown', handleKeyDown);
-    window.electron.on('find-command', handleFindCommand);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      window.electron.off('find-command', handleFindCommand);
-    };
-  }, [hasHiddenMessages]);
 
   const rowContexts = useMemo(() => deriveMessageRowContexts(messages), [messages]);
   const modelLabel = (model: InferenceModel) =>
@@ -240,25 +205,7 @@ export default function MessageList({
       : intl.formatMessage(i18n.requestedModel, { model: getModelDisplayName(model.id) });
   const messageRows: React.ReactNode[] = [];
 
-  displayedMessages.forEach(({ message, index }, displayedIndex) => {
-    if (hiddenMessageCount > 0 && displayedIndex === HEAD_MESSAGE_COUNT) {
-      messageRows.push(
-        <div
-          key="hidden-messages"
-          className="my-6 flex items-center justify-center gap-2 text-xs text-text-secondary"
-        >
-          <span>{intl.formatMessage(i18n.hiddenMessages, { count: hiddenMessageCount })}</span>
-          <button
-            type="button"
-            className="underline underline-offset-2 hover:text-text-primary"
-            onClick={() => setShowAllMessages(true)}
-          >
-            {intl.formatMessage(i18n.showAllMessages)}
-          </button>
-        </div>
-      );
-    }
-
+  visibleMessages.forEach(({ message, index }) => {
     const isUser = isUserMessage(message);
     const messageIdentifier = message.id ?? `msg-${index}-${message.created}`;
     const messageKey = getSystemNotification(message)
@@ -282,7 +229,7 @@ export default function MessageList({
       <MessageRow
         key={messageKey}
         append={append}
-        index={index}
+        isFirst={index === 0}
         isStreaming={
           isStreamingMessage &&
           !isUser &&

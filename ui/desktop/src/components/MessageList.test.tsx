@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
-import type { IpcRendererEvent } from 'electron';
+import { render, screen } from '@testing-library/react';
 import type { ImageData, InferenceMetadata, Message, MessageContent } from '../types/message';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import MessageList from './MessageList';
@@ -277,26 +276,24 @@ describe('MessageList model change disclosure', () => {
   });
 });
 
-describe('MessageList transcript window', () => {
+describe('MessageList full transcript rendering', () => {
   function messages(count: number): Message[] {
     return Array.from({ length: count }, (_, index) =>
       message(`assistant-${index}`, 'assistant', [{ type: 'text', text: `Message ${index}` }])
     );
   }
 
-  it('renders the latest messages immediately and hides the middle', () => {
+  it('renders every loaded message without a display window', () => {
     renderList(messages(500));
 
     expect(screen.queryByText('assistant-0')).not.toBeNull();
-    expect(screen.queryByText('assistant-19')).not.toBeNull();
-    expect(screen.queryByText('assistant-20')).toBeNull();
-    expect(screen.queryByText('assistant-299')).toBeNull();
-    expect(screen.queryByText('assistant-300')).not.toBeNull();
+    expect(screen.queryByText('assistant-249')).not.toBeNull();
     expect(screen.queryByText('assistant-499')).not.toBeNull();
-    expect(screen.queryByText('280 messages hidden')).not.toBeNull();
+    expect(screen.queryByText(/messages? hidden/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Show all' })).toBeNull();
   });
 
-  it('counts and windows visible messages', () => {
+  it('still skips messages that are not user visible', () => {
     const transcript = messages(300).map((item, index) =>
       index >= 100 && index < 160
         ? { ...item, metadata: { ...item.metadata, userVisible: false } }
@@ -305,44 +302,15 @@ describe('MessageList transcript window', () => {
 
     renderList(transcript);
 
-    expect(screen.queryByText('assistant-20')).toBeNull();
-    expect(screen.queryByText('assistant-39')).toBeNull();
-    expect(screen.queryByText('assistant-40')).not.toBeNull();
+    expect(screen.queryByText('assistant-99')).not.toBeNull();
     expect(screen.queryByText('assistant-100')).toBeNull();
-    expect(screen.queryByText('20 messages hidden')).not.toBeNull();
+    expect(screen.queryByText('assistant-159')).toBeNull();
+    expect(screen.queryByText('assistant-160')).not.toBeNull();
+    expect(screen.queryByText('assistant-299')).not.toBeNull();
+    expect(screen.queryByText(/messages? hidden/)).toBeNull();
   });
 
-  it('renders the full conversation when requested', () => {
-    renderList(messages(221));
-
-    expect(screen.queryByText('assistant-20')).toBeNull();
-
-    act(() => screen.getByRole('button', { name: 'Show all' }).click());
-
-    expect(screen.queryByText('assistant-20')).not.toBeNull();
-    expect(screen.queryByText(/message hidden/)).toBeNull();
-  });
-
-  it('renders the full conversation when search opens from the keyboard', () => {
-    renderList(messages(221));
-
-    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', metaKey: true })));
-
-    expect(screen.queryByText('assistant-20')).not.toBeNull();
-  });
-
-  it('renders the full conversation when search opens from the menu', () => {
-    renderList(messages(221));
-    const findHandler = vi
-      .mocked(window.electron.on)
-      .mock.calls.find(([event]) => event === 'find-command')?.[1];
-
-    act(() => findHandler?.({} as IpcRendererEvent));
-
-    expect(screen.queryByText('assistant-20')).not.toBeNull();
-  });
-
-  it('uses the hidden messages when deriving row context', () => {
+  it('shows the model change disclosure once the boundary renders', () => {
     const transcript = messages(221).map((item, index) => ({
       ...item,
       metadata: {
@@ -357,6 +325,33 @@ describe('MessageList transcript window', () => {
 
     renderList(transcript);
 
-    expect(screen.queryByText('Model changed: old-model → new-model')).toBeNull();
+    expect(screen.queryByText('Model changed: old-model → new-model')).not.toBeNull();
+  });
+
+  it('does not re-render existing rows when older messages are prepended', () => {
+    const initial = messages(30);
+    const { rerender } = renderList(initial);
+    const before = new Map(renderCounts);
+
+    const prepended = [
+      ...messages(5).map((item, index) => ({ ...item, id: `older-${index}` })),
+      ...initial,
+    ];
+    rerender(
+      <MessageList
+        messages={prepended}
+        sessionId="test-session"
+        append={append}
+        isUserMessage={isUserMessage}
+      />
+    );
+
+    // Rows that existed before the prepend keep their DOM/component render count:
+    // only the newly prepended head (and the row that became non-first) renders.
+    for (const [id, count] of before) {
+      if (id === 'assistant-0') continue; // isFirst flipped for exactly this row
+      expect(renderCounts.get(id)).toBe(count);
+    }
+    expect(renderCounts.get('older-3')).toBe(1);
   });
 });

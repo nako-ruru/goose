@@ -182,16 +182,23 @@ async function loadSessionFromServer(
 }
 
 // A3 history backfill state: tail size of the last successful load per
-// session (doubles per scroll trigger), completion + in-flight guards.
+// session (doubles per scroll trigger, capped growth below), completion +
+// in-flight guards.
 const historyBackfillTail = new Map<string, number>();
 const historyBackfillDone = new Set<string>();
 const historyBackfillInFlight = new Set<string>();
 
+// Upper bound on how many messages one backfill round may add. Without it the
+// doubling makes late rounds prepend thousands of rows in a single commit,
+// which the renderer pays for as one long freeze and one huge scroll jump.
+const HISTORY_BACKFILL_STEP = 500;
+
 /**
  * Load the next slice of earlier history for a session (scroll-to-top
  * trigger). Doubling replayTail minimizes round trips — each request pays a
- * full server-side prepare (~0.7s), so fewer, larger loads beat fixed chunks.
- * Stops when the server reports replaySkipped === 0.
+ * full server-side prepare (~0.7s), so fewer, larger loads beat fixed chunks —
+ * until growth reaches HISTORY_BACKFILL_STEP per round, which bounds the cost
+ * of each commit. Stops when the server reports replaySkipped === 0.
  */
 export async function loadMoreSessionHistory(sessionId: string): Promise<void> {
   if (historyBackfillDone.has(sessionId) || historyBackfillInFlight.has(sessionId)) {
@@ -201,7 +208,8 @@ export async function loadMoreSessionHistory(sessionId: string): Promise<void> {
   if (!snapshot?.session || snapshot.chatState !== ChatState.Idle) {
     return;
   }
-  const nextTail = (historyBackfillTail.get(sessionId) ?? INITIAL_HISTORY_TAIL) * 2;
+  const currentTail = historyBackfillTail.get(sessionId) ?? INITIAL_HISTORY_TAIL;
+  const nextTail = Math.min(currentTail * 2, currentTail + HISTORY_BACKFILL_STEP);
   historyBackfillInFlight.add(sessionId);
   acpChatSessionActions.startHistoryBackfill(sessionId);
   let commit = false;
