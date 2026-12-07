@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "कोड"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "संकुचित करें"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "स्पिनर लोड हो रहा है"
   },

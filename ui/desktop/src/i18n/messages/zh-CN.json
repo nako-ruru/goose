@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "代码"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "收起"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "加载转圈"
   },

@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "Код"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "Свернуть"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "Индикатор загрузки"
   },

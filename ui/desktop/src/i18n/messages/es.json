@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "Código"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "Contraer"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "Indicador de carga"
   },

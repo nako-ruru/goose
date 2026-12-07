@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "Kod"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "Lipat"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "Pemutar pemuatan"
   },

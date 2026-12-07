@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "코드"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "접기"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "로딩 스피너"
   },

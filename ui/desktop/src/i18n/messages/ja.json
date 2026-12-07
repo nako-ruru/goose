@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "コード"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "折りたたむ"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "読み込みスピナー"
   },

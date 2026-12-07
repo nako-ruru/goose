@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "Kod"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "Daralt"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "Döndürücü yükleniyor"
   },

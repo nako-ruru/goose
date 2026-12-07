@@ -163,8 +163,6 @@ interface McpAppWrapperProps {
   toolResponse?: ToolResponseMessageContent;
   sessionId: string;
   append?: (value: string) => void;
-  /** True for history replay (message is not the one currently streaming). */
-  replay?: boolean;
 }
 
 export function resolveMcpAppMetadata(
@@ -193,7 +191,6 @@ function McpAppWrapper({
   toolResponse,
   sessionId,
   append,
-  replay = false,
 }: McpAppWrapperProps): React.ReactNode {
   const requestWithMeta = toolRequest as ToolRequestWithMeta;
   const resultWithMeta = toolResponse?.toolResult as ToolResultWithMeta | undefined;
@@ -314,7 +311,6 @@ export default function ToolCallWithResponse({
           toolResponse={toolResponse}
           sessionId={sessionId}
           append={append}
-          replay={!isStreamingMessage}
         />
       )}
     </>

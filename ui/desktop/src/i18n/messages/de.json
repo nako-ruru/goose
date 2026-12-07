@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "Code"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "Einklappen"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "Ladeanimation"
   },

@@ -4715,6 +4715,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "Code"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "Collapse"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "Loading spinner"
   },

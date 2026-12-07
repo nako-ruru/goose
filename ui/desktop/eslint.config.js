@@ -98,6 +98,7 @@ module.exports = [
         HeadersInit: 'readonly',
         KeyboardEvent: 'readonly',
         MouseEvent: 'readonly', // Add MouseEvent
+        Selection: 'readonly',
         Event: 'readonly', // Add Event
         Node: 'readonly', // Add Node
         React: 'readonly',

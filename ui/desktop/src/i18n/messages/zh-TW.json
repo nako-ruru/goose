@@ -4520,6 +4520,9 @@
   "toolCallWithResponse.code": {
     "defaultMessage": "程式碼"
   },
+  "toolCallWithResponse.collapse": {
+    "defaultMessage": "收合"
+  },
   "toolCallWithResponse.loadingSpinner": {
     "defaultMessage": "載入指示器"
   },
