@@ -29,6 +29,8 @@ describe('ImagePreview', () => {
     expect(viewerImage.className).toContain('max-w-none');
     expect(viewerImage.className).toContain('max-h-none');
     expect(viewerImage).toHaveAttribute('src', SRC);
+    // No forced width until the natural size is known from the load event.
+    expect(viewerImage.style.width).toBe('');
 
     // The thumbnail stays collapsed: there is no intermediate inline state.
     expect(thumbnail.className).toContain('max-h-40');
@@ -66,6 +68,53 @@ describe('ImagePreview', () => {
     await userEvent.keyboard('{Enter}');
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  const loadViewerImage = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'goose image' }));
+    const viewerImage = within(screen.getByRole('dialog')).getByRole('img', {
+      name: 'goose image',
+    });
+    Object.defineProperty(viewerImage, 'naturalWidth', { configurable: true, value: 1600 });
+    Object.defineProperty(viewerImage, 'naturalHeight', { configurable: true, value: 8000 });
+    fireEvent.load(viewerImage);
+    await waitFor(() => expect(viewerImage.style.width).toBe('1600px'));
+    return viewerImage;
+  };
+
+  it('zooms with Ctrl+wheel and resets when reopened', async () => {
+    renderWithIntl(<ImagePreview src={SRC} />);
+    const viewerImage = await loadViewerImage();
+
+    fireEvent.wheel(viewerImage, { ctrlKey: true, deltaY: -100 });
+    expect(parseFloat(viewerImage.style.width)).toBeGreaterThan(1600);
+
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getByRole('button', { name: 'goose image' }));
+    const reopenedImage = within(screen.getByRole('dialog')).getByRole('img', {
+      name: 'goose image',
+    });
+    await waitFor(() => expect(reopenedImage.style.width).toBe('1600px'));
+  });
+
+  it('toggles between fitted and natural size on double click', async () => {
+    renderWithIntl(<ImagePreview src={SRC} />);
+    const viewerImage = await loadViewerImage();
+
+    fireEvent.dblClick(viewerImage);
+    expect(parseFloat(viewerImage.style.width)).toBeLessThan(1600);
+
+    fireEvent.dblClick(viewerImage);
+    await waitFor(() => expect(viewerImage.style.width).toBe('1600px'));
+  });
+
+  it('closes the viewer when the backdrop is clicked', async () => {
+    renderWithIntl(<ImagePreview src={SRC} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'goose image' }));
+    fireEvent.click(screen.getByRole('dialog'));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('shows an error message when the image fails to load', () => {
