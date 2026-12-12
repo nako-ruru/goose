@@ -1,0 +1,18 @@
+name: "Pack macOS x64 (image viewer verification)"
+
+on:
+  push:
+    branches:
+      - ci/macos-pack
+
+jobs:
+  pack-macos-x64:
+    uses: ./.github/workflows/bundle-macos.yml
+    permissions:
+      contents: read
+    with:
+      target: x86_64-apple-darwin
+      signing: false
+      package_cli: false
+      package_desktop: true
+      ref: feat/image-lightbox
